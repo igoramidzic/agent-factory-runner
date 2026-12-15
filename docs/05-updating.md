@@ -64,8 +64,10 @@ git remote get-url origin
 git push origin igor-dev
 ```
 
-No pipeline starts. The change is used by the next deploy of the service, or when Igor starts this pipeline by hand.
+Nothing is deployed. A pipeline with only the company's scans (jobs such as `sast`) may start: that is normal. Ask Igor to look at Build > Pipelines. If there is a pipeline that failed without any job, or one with a package or deploy job: ask him for the message at the top of its page, or to cancel it, and STOP.
+
+The change is used by the next deploy of the service, or when Igor starts this pipeline by hand.
 
 ## Report
 
-Tell Igor the output of `git log --oneline -5`, both outputs of step 4, and whether the push worked. Then stop.
+Tell Igor the output of `git log --oneline -5`, both outputs of step 4, whether the push worked, and what Igor saw in Build > Pipelines. Then stop.

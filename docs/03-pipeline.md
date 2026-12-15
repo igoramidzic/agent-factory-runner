@@ -83,11 +83,11 @@ git remote get-url origin
 git push origin igor-dev
 ```
 
-The address must be `<RUNNER_GITLAB_URL>`. This push has no `-o ci.skip`, on purpose: it shows that a plain push starts nothing.
+The address must be `<RUNNER_GITLAB_URL>`. This push has no `-o ci.skip`, on purpose: it shows that a plain push deploys nothing.
 
 ### 6. Ask Igor to look at two screens
 
-1. Build > Pipelines in the runner's project. Expected: **no** new pipeline. If one started: ask him to cancel it at once, and STOP.
+1. Build > Pipelines in the runner's project. Expected: no new pipeline, or one with **only the company's scans** (jobs such as `sast`). If it has the job `<PACKAGE_JOB>` or any deploy job: ask him to cancel it at once, and STOP. If it failed and has no jobs: ask him for the message at the top of its page, report it, and STOP.
 2. Build > Pipeline editor, branch `igor-dev`: the message above the editor, and the tab "Full configuration". Ask him to paste the message, and from "Full configuration" the blocks `variables:` and `workflow:`, and only the `rules:` of `<PACKAGE_JOB>` and `<FIRST_DEPLOY_JOB>`.
 
 | What it shows                                        | What to do                                                                                                                    |

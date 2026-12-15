@@ -17,8 +17,11 @@ include:
     file:
       - "<PIPELINE_FILE>"
 
+# `test` looks unused, and has to stay: the company's scans (the job `sast`) run in
+# it. Without it every pipeline of this project fails before its first job.
 stages:
   - build
+  - test
   - deployment
 
 variables:
@@ -42,8 +45,9 @@ variables:
   # CS_IMAGE.
   DOCKERFILE: "Dockerfile"
 
-# A pipeline exists only when it knows which image to deploy, and only as this
-# application. A plain push starts none. The second half catches a caller that
+# Our jobs run only when the pipeline knows which image to deploy, and only as this
+# application. After a plain push there can still be a pipeline with the company's
+# scans: it deploys nothing. The second half catches a caller that
 # passed its own variables along: they would win over the ones above, and this
 # pipeline would deploy over the service.
 workflow:

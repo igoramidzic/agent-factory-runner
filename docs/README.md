@@ -53,6 +53,7 @@ Task 01 has been done once (2026-12-14). It does not have to be done again. Task
 - **A pipeline started by another pipeline would run none of the shared jobs**: their rules name only "by hand" and "API". Our file replaces the rules of two jobs, the way the project with two applications does. Later environments keep the shared rules.
 - **Deploys start by hand.** By the shared rules, a push to the service's `igor-dev` builds an image and deploys nothing. (One more file the service includes could not be read; its name says it starts deploys to a later environment by itself.) The deploy happens in a pipeline someone starts, with the environment chosen in the form.
 - **The package job puts a git tag on the project** (`appVersion`). Ours come from our own pipeline's number, so they do not collide with the service's.
+- **Found in task 03:** the company's scans (the job `sast`) are added to this project's pipelines, also after a plain push, and need the stage `test`. Our file has to list it. Such a pipeline deploys nothing.
 - **Not settled:** whether Igor's role may pass variables to this project's pipelines. Task 04 shows it at once.
 
 ## The tasks
