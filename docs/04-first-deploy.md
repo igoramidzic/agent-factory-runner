@@ -66,13 +66,18 @@ Check in the logs: the application is `<RUNNER_APPNAME>`, and the image ends in 
 | It deployed a Cloud Run **service** named like the runner               | The registration says service, not job. Report the log, and tell Igor that a stray service may need deleting. STOP                                    |
 | Anything else                                                           | Report the full error. STOP                                                                                                                           |
 
-### 4. Compare the images
+### 4. Point the job at its image, once
 
-Ask Igor to open the job `<JOB_NAME>` and the service in the cloud console, and to read you both images. They must end in the same code (after `@sha256:` or after the last `:`). If one shows a tag and the other a code, ask him to open the job's image in the registry and read the code there.
+The company's deploy script treats a job differently from a service. It copies the image to `<JOB_IMAGE>`, always under the tag `latest`, and **does not touch the job**. So after a green deploy the job still has Terraform's stand-in image, until someone points it at `<JOB_IMAGE>`. That is done once per environment, by hand: Terraform ignores the job's image.
 
-If they differ: report both. STOP.
+Ask Igor which image the job has now.
 
-Also ask him to check that the job still has 2 CPUs, 4 GiB, 0 retries, a task timeout of 4 hours, the service's service account, the Cloud SQL connection, and the variable `AF_START_ROLES` = `runner`. A deploy must not have changed any of these. If one is different: report which. STOP.
+- It is `<JOB_IMAGE>`: nothing to do.
+- It is another one: ask him to open the job `<JOB_NAME>` in the cloud console, choose to edit its configuration, replace **only** the container image URL by `<JOB_IMAGE>`, and save. If he may not edit the job: STOP and report the message.
+
+Then ask him to compare two codes (`sha256:...`) in the registry: the one of `<JOB_IMAGE>`, and the one of the service's image. They must be the same. If not: report both. STOP.
+
+Also ask him to check that the job still has 2 CPUs, 4 GiB, 0 retries, a task timeout of 4 hours, the service's service account, the Cloud SQL connection, and the variable `AF_START_ROLES` = `runner`. Neither the deploy nor the edit may have changed any of these. If one is different: report which. STOP.
 
 ### 5. Run the job once
 
@@ -84,6 +89,7 @@ Ask Igor to press "Execute" on the job in the cloud console, and to paste the ex
 | `the database lacks migrations this runner needs`                                     | It reached the database, but the service has not set it up. **Expected while the service still uses the database inside its own container.** Not a fault; report it |
 | `relation ... does not exist`                                                         | The same, from an image older than that message. Report it                                                                                                          |
 | `this runner's image is older than the database`                                      | The job has an older image than the service. Compare step 4 again. STOP                                                                                             |
+| It ends at once and the log has none of the factory's lines                           | The job still has the stand-in image. Do step 4. If that was done: STOP and report the image shown on the execution                                                 |
 | It starts the API, or `AF_DB_EMBEDDED: PostgreSQL ... is running`                     | `AF_START_ROLES` did not arrive. Report the job's variables by name. STOP                                                                                           |
 | `Unknown program "runner"`                                                            | The service's image is older than the runner. agent-factory's `docs/runners/02-bring-in-the-code.md` has to be done first. STOP                                     |
 | `task claimed`                                                                        | The service has work waiting and the runner took a task. Not a fault. Report it, and ask Igor to look at that task                                                  |

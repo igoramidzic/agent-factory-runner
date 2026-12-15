@@ -34,6 +34,7 @@ All folders are next to each other in the workspace. Each `cd` and each path in 
 | `<TWO_PROJECT>`              | The clone of the project that deploys two Cloud Run services from one image. Igor gives it. **Read only**                       |
 | `<JOB_PROJECT>`              | The clone of a project whose pipeline deploys a Cloud Run job. Igor gives it. **Read only**                                     |
 | `<JOB_NAME>`                 | `codi-boxes-runner`: the Cloud Run job                                                                                          |
+| `<JOB_IMAGE>`                | The address the company's deploy script copies the runner's image to, ending in `:latest`. Igor gives it                        |
 | `<RUNNER_APPNAME>`           | `codi-boxes-runner`: the application as registered in ServiceNow                                                                |
 | `<TEMPLATES_PROJECT>`        | The shared pipeline project, as the service's `include:` writes it. Igor gives it                                               |
 | `<PIPELINE_FILE>`            | The file in that project with the package and deploy jobs. Igor gives it                                                        |
@@ -54,7 +55,9 @@ Task 01 has been done once (2026-12-14). It does not have to be done again. Task
 - **Deploys start by hand.** By the shared rules, a push to the service's `igor-dev` builds an image and deploys nothing. (One more file the service includes could not be read; its name says it starts deploys to a later environment by itself.) The deploy happens in a pipeline someone starts, with the environment chosen in the form.
 - **The package job puts a git tag on the project** (`appVersion`). Ours come from our own pipeline's number, so they do not collide with the service's.
 - **Found in task 03:** the company's scans (the job `sast`) are added to this project's pipelines, also after a plain push, and need the stage `test`. Our file has to list it. Such a pipeline deploys nothing.
-- **Not settled:** whether Igor's role may pass variables to this project's pipelines. Task 04 shows it at once.
+- **Found in task 04:** a deploy of a **job** only copies the image to `<JOB_IMAGE>`, under the tag `latest`. It does not update the job, and is green all the same. The job has to be pointed at that address once (task 04, step 4).
+- **Not settled:** whether the next run of the job takes a newer image from that address by itself. The company's script only makes sense if it does, but Google's documentation does not say it for jobs. agent-factory's `docs/runners/04-pipeline.md`, step 6, checks it.
+- **Not settled:** whether the service's pipeline may start this one with variables. Started by hand, it worked.
 
 ## The tasks
 

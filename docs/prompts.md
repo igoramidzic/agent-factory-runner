@@ -36,6 +36,7 @@ Add these lines to the values block. They are in task 01's report (its steps 1, 
 - <FIRST_DEPLOY_JOB> is [the deploy job of the first environment]
 - <ENV_VARIABLE> is [the variable that chooses the environment, without $]
 - <FIRST_ENV> is [the first environment, as that variable writes it]
+- <JOB_IMAGE> is [only task 04: the address the deploy script copies the job's image to, ending in :latest]
 ```
 
 ## After task 04
