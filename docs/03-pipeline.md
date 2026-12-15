@@ -2,20 +2,13 @@
 
 Read [README.md](README.md) first. Its rules apply to this task.
 
-> **What is a guess in this file:** that the shared build job is named `kaniko`, that nothing in the pipeline needs it, and that no other variable is required. Task 01's report says whether each is true. Where it says otherwise, this task stops.
-
 ## Goal
 
 `.gitlab-ci.yml` in `<RUNNER_FOLDER>` has the company's values in place of every placeholder. It is pushed to `igor-dev`, and GitLab says it is valid. Nothing is deployed yet: the file starts a pipeline only when it is given a `SERVICE_VERSION`.
 
 ## Before you start, you need
 
-Task 01's report. Ask Igor to paste its first table and the part about step 2 (the table of jobs). Then:
-
-- If A, B, C, E or F in the table is not `yes`: STOP. The design does not fit, and Igor has to bring corrected files first ([fallbacks.md](fallbacks.md) is for him, not for you).
-- If D or G is not `yes`: go on. It matters for a later task. Say so in your report.
-- If H is not `yes`: STOP, and give Igor the names of the jobs that block.
-- If the build job is not named exactly `kaniko`: STOP.
+These six values. Igor gives them in his message: `<TEMPLATES_PROJECT>`, `<PIPELINE_FILE>`, `<PACKAGE_JOB>`, `<FIRST_DEPLOY_JOB>`, `<ENV_VARIABLE>`, `<FIRST_ENV>`. If one is missing: STOP and ask. The seventh, `<REGISTRY>`, you look up in step 2.
 
 ## Steps
 
@@ -29,62 +22,59 @@ git status --short --branch
 git pull --ff-only origin igor-dev
 ```
 
-Expected: the folder `agent-factory-runner`, `<RUNNER_GITLAB_URL>`, the branch `igor-dev`, no changed files. If not: STOP.
+Expected: the folder `codi-boxes-runner`, `<RUNNER_GITLAB_URL>`, the branch `igor-dev`, no changed files. If not: STOP.
 
-### 2. Print the service's file
+### 2. Check the values
 
 ```sh
 git -C ../agent-factory fetch origin igor-dev
 git -C ../agent-factory show origin/igor-dev:.gitlab-ci.yml
+grep -n "^<PACKAGE_JOB>:\|^<FIRST_DEPLOY_JOB>:\|<ENV_VARIABLE>\|^stages:\|^default:" ../cicd_templates/<PIPELINE_FILE>
 ```
 
-This file is **the service's file**. You copy from it. You do not change it.
+The second command prints **the service's file**. You copy from it. You do not change it.
 
-### 3. The include block
+- `<REGISTRY>` is the value of `REGISTRY` in the service's file.
+- The service's `include:` has an entry with `<TEMPLATES_PROJECT>`, and `<PIPELINE_FILE>` is one of its files. If not: STOP. If that entry also has a `ref:` line, write it down: step 3 needs it.
+- The last command prints a line for each of the two jobs and several lines with `<ENV_VARIABLE>`. If one of the three is not there: STOP and show Igor the output.
 
-In **our** `.gitlab-ci.yml`, replace the whole `include:` block (the line `include:` and the three lines below it that hold placeholders) by the whole `include:` block of the service's file, exactly as it is there. Keep the comment above it.
+### 3. Fill in the file
 
-If the service's `include:` block has an entry with `local:`: STOP. That file is only in the service's project.
+In **our** `.gitlab-ci.yml`, replace each placeholder by its value. Keep quotes, spaces and everything around them.
 
-### 4. Three values
+| Placeholder           | Where it is                                                            |
+| --------------------- | ---------------------------------------------------------------------- |
+| `<TEMPLATES_PROJECT>` | `include:`                                                             |
+| `<PIPELINE_FILE>`     | `include:`                                                             |
+| `<REGISTRY>`          | `variables:`                                                           |
+| `<PACKAGE_JOB>`       | At the end of the file, at the start of a line. The `:` after it stays |
+| `<FIRST_DEPLOY_JOB>`  | At the end of the file, at the start of a line. The `:` after it stays |
+| `<ENV_VARIABLE>`      | The last line. The `$` in front of it stays                            |
+| `<FIRST_ENV>`         | The last line. The `\b` in front of it and the `/` after it stay       |
 
-In our `variables:` block, replace these placeholders by the value the same variable has in the service's file. Keep the quotes.
+Only if the service's entry had a `ref:` line: add the same line below `project:`.
 
-| Placeholder        | Copy the value of |
-| ------------------ | ----------------- |
-| `<TLA>`            | `TLA`             |
-| `<REGISTRY>`       | `REGISTRY`        |
-| `<RELEASE_BRANCH>` | `RELEASE_BRANCH`  |
+Do not add the service's other included files. They build an image, or start deploys by themselves.
 
-If the service's file does not set one of them: STOP and say which.
-
-Do **not** change `APPNAME`, `appVersion`, `SERVICE_VERSION` or `CS_IMAGE`.
-
-### 5. Compare the rest of the variables
-
-Make a list of the variables that the service's file sets and ours does not (for example `IMAGE`, `IMAGE_NAME`, `DOCKERFILE`, `DOCKERTAG`). Look each of them up in step 4, question 2 of task 01's report.
-
-- It is used **only** by the build job: leave it out. Nothing is built here.
-- It is used by the package job or a deploy job, or you are not sure: STOP. Give Igor the variable, its value in the service's file, and the lines that use it. Do not add it yourself.
-
-### 6. Check the file
+### 4. Check the file
 
 ```sh
 grep -n "<[A-Z_]*>" .gitlab-ci.yml
-grep -n "APPNAME\|CS_IMAGE\|appVersion" .gitlab-ci.yml
+grep -n "APPNAME\|CS_IMAGE\|DOCKERFILE\|IMAGE:" .gitlab-ci.yml
+tail -n 8 .gitlab-ci.yml
 git diff --stat
 git diff
 ```
 
 Expected:
 
-- The first command prints only comment lines (they start with `#`). Any other line: a placeholder is left. Go back to the step for it.
-- The second shows `APPNAME: "codi-boxes-runner"`, `appVersion: "1-0-${CI_PIPELINE_IID}"` and `CS_IMAGE: "${REGISTRY}/${TLA}/agent-factory:${SERVICE_VERSION}"`, and the line of the `workflow:` rule.
-- The diff changes one file, and in it only the `include:` block and the three values.
+- The first command prints only a comment line (it starts with `#`). Any other line: a placeholder is left.
+- The second shows `APPNAME: "codi-boxes-runner"`, `IMAGE: "agent-factory"`, `DOCKERFILE: "Dockerfile"` and `CS_IMAGE: "${REGISTRY}/${TLA}/${IMAGE}:${SERVICE_VERSION}"`.
+- The diff changes one file, and only the lines that had a placeholder.
 
 Work out by hand what `CS_IMAGE` becomes when `SERVICE_VERSION` is `1-0-57`, and what the service's own `CS_IMAGE` becomes when its pipeline's number is 57. Write both down. They must be **the same text**. If not: STOP.
 
-### 7. Commit and push
+### 5. Commit and push
 
 ```sh
 git add .gitlab-ci.yml
@@ -95,26 +85,25 @@ git push origin igor-dev
 
 The address must be `<RUNNER_GITLAB_URL>`. This push has no `-o ci.skip`, on purpose: it shows that a plain push starts nothing.
 
-### 8. Ask Igor to look at two screens
+### 6. Ask Igor to look at two screens
 
 1. Build > Pipelines in the runner's project. Expected: **no** new pipeline. If one started: ask him to cancel it at once, and STOP.
-2. Build > Pipeline editor, branch `igor-dev`, the tab "Validate" or the message above the editor, and the tab "Full configuration". Ask him to paste the message, and from "Full configuration" the blocks of `variables:`, `workflow:`, the build job, the package job and the deploy jobs.
+2. Build > Pipeline editor, branch `igor-dev`: the message above the editor, and the tab "Full configuration". Ask him to paste the message, and from "Full configuration" the blocks `variables:` and `workflow:`, and only the `rules:` of `<PACKAGE_JOB>` and `<FIRST_DEPLOY_JOB>`.
 
-| What it shows                                         | What to do                                                                                                               |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| The file is valid                                     | Compare the blocks with our file: `APPNAME` is ours, the build job has `when: never`, the rule is ours. Go to the report |
-| `Pipeline filtered out by workflow rules` or similar  | Expected when the check pretends there was a push. Go to the report                                                      |
-| `job needs "kaniko" job, but "kaniko" does not exist` | Something needs the build job. Report the full message. STOP                                                             |
-| A project or file of the `include:` was not found     | Igor may not be allowed to read it from this project. Report the full message. STOP                                      |
-| Anything else                                         | Report the full message. STOP                                                                                            |
+| What it shows                                        | What to do                                                                                                                    |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| The file is valid                                    | Check that `APPNAME`, the `workflow:` rule and the `rules:` of the two jobs are the ones in our file. If not: report it. STOP |
+| `Pipeline filtered out by workflow rules` or similar | Expected when the check pretends there was a push. Check the blocks as in the row above                                       |
+| `chosen stage does not exist`                        | A shared job uses a stage we do not list. Report the full message. STOP                                                       |
+| A project or file of the `include:` was not found    | Igor may not be allowed to read it from this project. Report the full message. STOP                                           |
+| Anything else                                        | Report the full message. STOP                                                                                                 |
 
 ## Report
 
 Tell Igor:
 
 1. The diff as committed.
-2. The list of step 5.
-3. The two texts of step 6.
-4. What step 8 showed, with the pasted blocks.
+2. The two texts of step 4.
+3. What step 6 showed, with the pasted blocks.
 
 Then stop.

@@ -1,5 +1,7 @@
 # Task 01: collect facts
 
+> **Done once, on 2026-12-14.** The findings are in [README.md](README.md). Do it again only if Igor asks for it.
+
 Read [README.md](README.md) first. Its rules apply to this task.
 
 ## Goal

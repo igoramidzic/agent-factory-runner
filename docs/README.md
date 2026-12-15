@@ -26,7 +26,7 @@ All folders are next to each other in the workspace. Each `cd` and each path in 
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `<RUNNER_UPSTREAM_REPO_URL>` | `https://github.com/igoramidzic/agent-factory-runner.git`                                                                       |
 | `<RUNNER_UPSTREAM_FOLDER>`   | `agent-factory-runner-upstream`: a fresh copy of that repository. You read these files from it. **Read only**                   |
-| `<RUNNER_FOLDER>`            | `agent-factory-runner`: the clone of the company GitLab project for the runner. Task 02 makes it                                |
+| `<RUNNER_FOLDER>`            | `codi-boxes-runner`: the clone of the company GitLab project for the runner. It exists already                                  |
 | `<RUNNER_GITLAB_URL>`        | The address of that GitLab project. Igor gives it in his message                                                                |
 | `<RUNNER_GITLAB_PATH>`       | The same project as GitLab writes it in a pipeline file: the address without the host in front and without `.git` at the end    |
 | `<SERVICE_FOLDER>`           | `agent-factory`: the clone of the company GitLab project for the service. **Read only** in these tasks                          |
@@ -35,15 +35,33 @@ All folders are next to each other in the workspace. Each `cd` and each path in 
 | `<JOB_PROJECT>`              | The clone of a project whose pipeline deploys a Cloud Run job. Igor gives it. **Read only**                                     |
 | `<JOB_NAME>`                 | `codi-boxes-runner`: the Cloud Run job                                                                                          |
 | `<RUNNER_APPNAME>`           | `codi-boxes-runner`: the application as registered in ServiceNow                                                                |
+| `<TEMPLATES_PROJECT>`        | The shared pipeline project, as the service's `include:` writes it. Igor gives it                                               |
+| `<PIPELINE_FILE>`            | The file in that project with the package and deploy jobs. Igor gives it                                                        |
+| `<PACKAGE_JOB>`              | The shared job that makes the package. Igor gives it                                                                            |
+| `<FIRST_DEPLOY_JOB>`         | The shared job that deploys to the first environment. Igor gives it                                                             |
+| `<ENV_VARIABLE>`             | The name of the variable that chooses the environment, without `$`. Igor gives it                                               |
+| `<FIRST_ENV>`                | The first environment, as that variable writes it. Igor gives it                                                                |
 | `<SERVICE_VERSION>`          | The version of the service that is running now: `1-0-` and a number, the tag of its image. Igor reads it in GitLab or Cloud Run |
+
+## What task 01 found
+
+Task 01 has been done once (2026-12-14). It does not have to be done again. Tasks 02 to 04 are written from its report:
+
+- **The build can be left out.** No package or deploy job needs the build job or reads anything from it. So our file does not include the shared file it is in.
+- **The image comes from `CS_IMAGE` alone**, and nothing in the shared files compares it with the application's name. The project with two applications deploys an image whose name is not the application's. Two scripts outside the shared files could not be read; the first deploy shows whether they agree.
+- **`DOCKERFILE` must not be empty.** Otherwise the package job zips the repository and deploys that instead of `CS_IMAGE`.
+- **A pipeline started by another pipeline would run none of the shared jobs**: their rules name only "by hand" and "API". Our file replaces the rules of two jobs, the way the project with two applications does. Later environments keep the shared rules.
+- **Deploys start by hand.** By the shared rules, a push to the service's `igor-dev` builds an image and deploys nothing. (One more file the service includes could not be read; its name says it starts deploys to a later environment by itself.) The deploy happens in a pipeline someone starts, with the environment chosen in the form.
+- **The package job puts a git tag on the project** (`appVersion`). Ours come from our own pipeline's number, so they do not collide with the service's.
+- **Not settled:** whether Igor's role may pass variables to this project's pipelines. Task 04 shows it at once.
 
 ## The tasks
 
 | File                                               | What it does                                                                  | Needs from Igor first                                  |
 | -------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------ |
-| [01-collect-facts.md](01-collect-facts.md)         | Checks the facts this design rests on. Changes nothing                        | The folders above; a few answers from GitLab's screens |
+| [01-collect-facts.md](01-collect-facts.md) (done)  | Checks the facts this design rests on. Changes nothing                        | The folders above; a few answers from GitLab's screens |
 | [02-bring-into-gitlab.md](02-bring-into-gitlab.md) | Puts these files in the company GitLab project, without starting a pipeline   | The GitLab project, `<RUNNER_GITLAB_URL>`              |
-| [03-pipeline.md](03-pipeline.md)                   | Fills in the pipeline file                                                    | Task 01's report, accepted                             |
+| [03-pipeline.md](03-pipeline.md)                   | Fills in the pipeline file                                                    | The values above, in his message                       |
 | [04-first-deploy.md](04-first-deploy.md)           | Deploys the service's image to the job once, by hand, and runs the job        | The job applied by Terraform                           |
 | agent-factory, `docs/runners/04-pipeline.md`       | Makes the service's pipeline start this one. It changes the service's project | Task 04 done                                           |
 | [05-updating.md](05-updating.md)                   | Later: brings in changes from the upstream repository                         | Nothing new                                            |

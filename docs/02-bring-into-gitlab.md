@@ -9,41 +9,38 @@ The company GitLab project for the runner has these files, on a branch named `ig
 ## Before you start, you need
 
 - `<RUNNER_GITLAB_URL>`. Igor gives it in his message. If it is not there: STOP and ask.
-- Task 01's report, accepted by Igor. Ask him.
 
 ## Steps
 
-Start in the folder that holds `agent-factory` and `agent-factory-runner-upstream`.
+Start in the folder that holds `agent-factory`, `codi-boxes-runner` and `agent-factory-runner-upstream`.
 
 ### 1. Check the folders
 
 ```sh
 pwd
-ls -d agent-factory agent-factory-runner-upstream
-ls -d agent-factory-runner
+ls -d agent-factory codi-boxes-runner agent-factory-runner-upstream
 git -C agent-factory-runner-upstream rev-parse --short HEAD
 ```
 
-Expected: the first `ls` prints both names. The second `ls` fails with `No such file or directory`. The last command prints a short code: `<SOURCE_COMMIT>`. Write it down.
+Expected: the `ls` prints all three names. The last command prints a short code: `<SOURCE_COMMIT>`. Write it down. If a folder is missing: STOP.
 
-If `agent-factory-runner` already exists: STOP and give Igor the output of `git -C agent-factory-runner remote -v` and `git -C agent-factory-runner status --short --branch`. Do not remove it.
-
-### 2. Clone the company project
+### 2. Check the clone of the company project
 
 ```sh
-git clone <RUNNER_GITLAB_URL> agent-factory-runner
-cd agent-factory-runner
+cd codi-boxes-runner
 pwd
 git remote get-url origin
+git status --short --branch
+git fetch origin
 git ls-remote --heads origin
 git config user.name
 git config user.email
 ```
 
-Expected: `pwd` ends in `agent-factory-runner`; the address is `<RUNNER_GITLAB_URL>`; Igor's name and his **company** email address.
+Expected: `pwd` ends in `codi-boxes-runner`; the address is `<RUNNER_GITLAB_URL>`; no changed files; Igor's name and his **company** email address.
 
-- The clone fails: STOP and report the error.
-- The address is the upstream repository or the service's project: STOP.
+- The address is anything else: STOP.
+- There are changed files, or the branch is `ahead`: STOP and give Igor the output.
 - `igor-dev` is in the list of branches: this task was already done, or someone else uses the branch. STOP.
 - The name or address is empty or not a company address: STOP.
 
@@ -59,6 +56,7 @@ git checkout --orphan igor-dev
 
 ```sh
 git checkout main
+git pull --ff-only origin main
 git ls-files
 git checkout -b igor-dev
 ```
@@ -72,7 +70,7 @@ These files are the template the project was made from. They will be replaced, s
 ### 4. Keep a copy of the template's pipeline file
 
 ```sh
-mkdir ../agent-factory-runner-template-backup
+mkdir -p ../agent-factory-runner-template-backup
 git show main:.gitlab-ci.yml > ../agent-factory-runner-template-backup/.gitlab-ci.yml
 cat ../agent-factory-runner-template-backup/.gitlab-ci.yml
 git rm -r -q .

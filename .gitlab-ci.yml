@@ -10,12 +10,16 @@
 # This file is not complete. Everything written like <THIS> is filled in on the
 # company side, by docs/03-pipeline.md. Never put those values in the public copy.
 
-# The same shared files agent-factory's .gitlab-ci.yml includes: its whole
-# `include:` block goes here in place of this one.
+# Only the shared file with the package and deploy jobs. Not the one that builds an
+# image, and not the one that starts deploys by itself: neither belongs here.
 include:
   - project: "<TEMPLATES_PROJECT>"
-    ref: "<TEMPLATES_REF>"
-    file: "<TEMPLATES_FILE>"
+    file:
+      - "<PIPELINE_FILE>"
+
+stages:
+  - build
+  - deployment
 
 variables:
   SERVICE_VERSION:
@@ -27,13 +31,16 @@ variables:
   # The version of this deployment, not of the image.
   appVersion: "1-0-${CI_PIPELINE_IID}"
 
-  # The same values as in agent-factory's .gitlab-ci.yml.
-  TLA: "<TLA>"
-  REGISTRY: "<REGISTRY>"
-  RELEASE_BRANCH: "<RELEASE_BRANCH>"
-
   # The service's image, not one of our own.
-  CS_IMAGE: "${REGISTRY}/${TLA}/agent-factory:${SERVICE_VERSION}"
+  TLA: "odi00"
+  IMAGE: "agent-factory"
+  REGISTRY: "<REGISTRY>"
+  CS_IMAGE: "${REGISTRY}/${TLA}/${IMAGE}:${SERVICE_VERSION}"
+
+  # There is no Dockerfile here, and this line has to stay all the same: when it is
+  # empty, the shared package job zips this repository and deploys that instead of
+  # CS_IMAGE.
+  DOCKERFILE: "Dockerfile"
 
 # A pipeline exists only when it knows which image to deploy, and only as this
 # application. A plain push starts none. The second half catches a caller that
@@ -44,7 +51,13 @@ workflow:
     - if: '$SERVICE_VERSION =~ /^1-0-[0-9]+$/ && $APPNAME == "codi-boxes-runner"'
     - when: never
 
-# The shared job that builds an image: there is nothing to build here.
-kaniko:
+# The shared rules let these two jobs run when a person or the API started the
+# pipeline, but not when another pipeline did. The rules here replace them. Deploys
+# to later environments keep the shared rules: only by hand.
+<PACKAGE_JOB>:
   rules:
-    - when: never
+    - when: on_success
+
+<FIRST_DEPLOY_JOB>:
+  rules:
+    - if: '$<ENV_VARIABLE> =~ /\b<FIRST_ENV>/'

@@ -32,7 +32,7 @@ The runner and the service share one database and one schema, so they must be th
 | 3. Fetch agent-factory's source at a pinned ref, and build | The base image, packages and agent CLI can differ between two builds   | Job tokens or a deploy key to read the other project; whether the build job can fetch a second repository                   |
 | 4. A full copy of the factory's code                       | Everything, whenever one of the two copies is merged and not the other | Nothing new, but every update and every conflict is done twice                                                              |
 
-Option 2 adds only `AF_START_ROLES=runner`, which the job already gets from Terraform, so its extra build buys nothing. It is the fallback if the company's pipeline insists on building. Two facts already speak for option 1: another project there deploys two applications from one image, and Cloud Run already pulls this image for the service.
+Option 2 adds only `AF_START_ROLES=runner`, which the job already gets from Terraform, so its extra build buys nothing. It is the fallback if the company's pipeline insists on building. The facts were checked on the company side (see [docs/README.md](docs/README.md#what-task-01-found)): the shared jobs take the image from one variable, need no build, and another project there already deploys an application whose image has a different name.
 
 What option 1 leaves to go wrong is **when**, not what: the service is deployed and the runner is not yet, or its pipeline failed. Three things cover that:
 
@@ -44,7 +44,7 @@ What option 1 leaves to go wrong is **when**, not what: the service is deployed 
 
 ## Deploying by hand, and going back
 
-Normally nothing is done here: a deploy of the service deploys the runner. By hand, in the company GitLab: Build > Pipelines > New pipeline, branch `igor-dev`, and `SERVICE_VERSION` set to the service's version (`1-0-<number>`, the tag of its image). To go back, deploy the older service first, then this with the same older version.
+Normally nothing is done here: a deploy of the service deploys the runner. By hand, in the company GitLab: Build > Pipelines > New pipeline, branch `igor-dev`, `SERVICE_VERSION` set to the service's version (`1-0-<number>`, the tag of its image), and the environment chosen in the same form. Environments after the first one are only deployed this way. To go back, deploy the older service first, then this with the same older version.
 
 ## Two copies
 

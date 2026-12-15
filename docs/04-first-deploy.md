@@ -10,7 +10,7 @@ Igor starts the runner's pipeline once, by hand. The job `<JOB_NAME>` then has t
 
 1. Task 03 is done and its report accepted.
 2. The job `<JOB_NAME>` exists in the cloud console, made by Terraform.
-3. The service's newest pipeline on `igor-dev` has deployed to the first environment, and no pipeline of the service is running now.
+3. The service's newest **deploy** to the first environment went well, and no pipeline of the service is running now. (A push to the service only builds an image. The deploy is a pipeline someone started by hand.)
 
 If one is no: STOP.
 
@@ -21,7 +21,7 @@ If one is no: STOP.
 Ask Igor to open the service in the cloud console and to read you its image.
 
 - It ends in `:1-0-` and a number: that part after the `:` is `<SERVICE_VERSION>`.
-- It ends in `@sha256:` and a long code: ask him for the number of the service's newest pipeline that deployed successfully. In GitLab a pipeline has two numbers; the **IID** is the small one. The job that built the image shows the tag it pushed at the end of its log: take the tag from there.
+- It ends in `@sha256:` and a long code: ask him for the number of the service's newest pipeline that **deployed** successfully, not of a newer one that only built. In GitLab a pipeline has two numbers; the **IID** is the small one. The job that built the image shows the tag it pushed at the end of its log: take the tag from there.
 
 Write the version down. It must look like `1-0-57`. Do not go on with a version you are not sure of.
 
@@ -31,12 +31,12 @@ Ask him for the job's current image too. Write it down: that is how you will see
 
 Tell Igor, with the real version filled in:
 
-1. In GitLab, in the project `agent-factory-runner`: Build > Pipelines > New pipeline.
+1. In GitLab, in the project `codi-boxes-runner`: Build > Pipelines > New pipeline.
 2. Branch: `igor-dev`.
-3. The variable `SERVICE_VERSION` is already in the form. Put `<SERVICE_VERSION>` in its value field.
+3. The variable `SERVICE_VERSION` is already in the form. Put `<SERVICE_VERSION>` in its value field. The variable `<ENV_VARIABLE>` is there too: leave it at `<FIRST_ENV>`.
 4. Start it. Then, **before any deploy job runs**, open the package job's log and paste it.
 
-If the deploy jobs start by themselves, the log of step 3 is read afterwards instead. That is fine: the pipeline's own rule lets it run only as `<RUNNER_APPNAME>`.
+The deploy job of the first environment starts by itself after the package job, so the log may only be read afterwards. That is fine: the pipeline's own rule lets it run only as `<RUNNER_APPNAME>`.
 
 | What happens                                         | What it means, and what to do                                                                                                                              |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,18 +51,20 @@ Ask Igor for the list of the pipeline's jobs, and the logs of the package job an
 
 Check in the logs: the application is `<RUNNER_APPNAME>`, and the image ends in `agent-factory:<SERVICE_VERSION>`.
 
-| The log shows                                                           | What to do                                                                                                           |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Both jobs are green, with that application and that image               | Go to step 4                                                                                                         |
-| The application is **`agent-factory`**, or the service's own name       | Ask Igor to cancel the pipeline at once and to check that the web app still works. STOP                              |
-| The application or its platform was not found                           | The registration of `<RUNNER_APPNAME>` is missing or not finished. Report the line. STOP                             |
-| The registration belongs to another project                             | Report the line. STOP                                                                                                |
-| The image was not found, or may not be read                             | Report the line with the image's address, and say which job failed. STOP                                             |
-| A scan or a check failed because there is no source code or no build    | Report the job and the line. STOP                                                                                    |
-| `PERMISSION_DENIED` on `run.jobs.update` or `iam.serviceaccounts.actAs` | The pipeline's own identity may not deploy this job. Report the full error: it is fixed in Terraform, not here. STOP |
-| `NOT_FOUND` for the job                                                 | The Cloud Run name in the registration differs from `<JOB_NAME>`. Report the command from the log. STOP              |
-| It deployed a Cloud Run **service** named like the runner               | The registration says service, not job. Report the log, and tell Igor that a stray service may need deleting. STOP   |
-| Anything else                                                           | Report the full error. STOP                                                                                          |
+| The log shows                                                           | What to do                                                                                                                                            |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Both jobs are green, with that application and that image               | Go to step 4                                                                                                                                          |
+| The application is **`agent-factory`**, or the service's own name       | Ask Igor to cancel the pipeline at once and to check that the web app still works. STOP                                                               |
+| The application or its platform was not found                           | The registration of `<RUNNER_APPNAME>` is missing or not finished. Report the line. STOP                                                              |
+| The package job failed at `git tag` or `git push --tags`                | The job may not write a tag to this project, or the tag is already there because the job was started twice. Report the lines, without any token. STOP |
+| The image in the log ends in `.zip`                                     | `DOCKERFILE` did not arrive. Ask Igor to cancel the pipeline. Report our file's `variables:`. STOP                                                    |
+| The registration belongs to another project                             | Report the line. STOP                                                                                                                                 |
+| The image was not found, or may not be read                             | Report the line with the image's address, and say which job failed. STOP                                                                              |
+| A scan or a check failed because there is no source code or no build    | Report the job and the line. STOP                                                                                                                     |
+| `PERMISSION_DENIED` on `run.jobs.update` or `iam.serviceaccounts.actAs` | The pipeline's own identity may not deploy this job. Report the full error: it is fixed in Terraform, not here. STOP                                  |
+| `NOT_FOUND` for the job                                                 | The Cloud Run name in the registration differs from `<JOB_NAME>`. Report the command from the log. STOP                                               |
+| It deployed a Cloud Run **service** named like the runner               | The registration says service, not job. Report the log, and tell Igor that a stray service may need deleting. STOP                                    |
+| Anything else                                                           | Report the full error. STOP                                                                                                                           |
 
 ### 4. Compare the images
 
