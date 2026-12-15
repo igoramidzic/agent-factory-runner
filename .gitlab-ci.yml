@@ -1,0 +1,50 @@
+# The pipeline of the runner: the Cloud Run job codi-boxes-runner.
+#
+# It builds nothing. It deploys the image that agent-factory's pipeline built and
+# deployed as the service, so the two always run the same code. The one thing it
+# has to be told is which image: SERVICE_VERSION, the version of the service.
+#
+# agent-factory's pipeline starts this one and passes SERVICE_VERSION. By hand:
+# Build > Pipelines > New pipeline, with SERVICE_VERSION filled in.
+#
+# This file is not complete. Everything written like <THIS> is filled in on the
+# company side, by docs/03-pipeline.md. Never put those values in the public copy.
+
+# The same shared files agent-factory's .gitlab-ci.yml includes: its whole
+# `include:` block goes here in place of this one.
+include:
+  - project: "<TEMPLATES_PROJECT>"
+    ref: "<TEMPLATES_REF>"
+    file: "<TEMPLATES_FILE>"
+
+variables:
+  SERVICE_VERSION:
+    value: ""
+    description: "The version of the agent-factory service to run, as in its image's tag: 1-0-<number>"
+
+  # This application, as it is registered in ServiceNow. The deploy jobs look it up.
+  APPNAME: "codi-boxes-runner"
+  # The version of this deployment, not of the image.
+  appVersion: "1-0-${CI_PIPELINE_IID}"
+
+  # The same values as in agent-factory's .gitlab-ci.yml.
+  TLA: "<TLA>"
+  REGISTRY: "<REGISTRY>"
+  RELEASE_BRANCH: "<RELEASE_BRANCH>"
+
+  # The service's image, not one of our own.
+  CS_IMAGE: "${REGISTRY}/${TLA}/agent-factory:${SERVICE_VERSION}"
+
+# A pipeline exists only when it knows which image to deploy, and only as this
+# application. A plain push starts none. The second half catches a caller that
+# passed its own variables along: they would win over the ones above, and this
+# pipeline would deploy over the service.
+workflow:
+  rules:
+    - if: '$SERVICE_VERSION =~ /^1-0-[0-9]+$/ && $APPNAME == "codi-boxes-runner"'
+    - when: never
+
+# The shared job that builds an image: there is nothing to build here.
+kaniko:
+  rules:
+    - when: never
