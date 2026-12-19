@@ -25,8 +25,7 @@ Then a thin image, built here on top of the service's. This is its whole `Docker
 # The service's own image; only the role differs.
 ARG SERVICE_IMAGE
 FROM ${SERVICE_IMAGE}
-ENV AF_START_ROLES=runner \
-    AF_DB_EMBEDDED=false
+ENV AF_START_ROLES=runner
 ```
 
 In `.gitlab-ci.yml`: the shared file that builds an image is included as well, with its stage, and `CS_IMAGE` becomes `${REGISTRY}/${TLA}/codi-boxes-runner:${appVersion}`. `SERVICE_VERSION` and the rule stay.
